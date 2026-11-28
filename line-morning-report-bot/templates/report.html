@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=800, initial-scale=1.0" />
+  <title>Morning Business Brief</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 800px;
+      background: #f1f5f9;
+      font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #report-container {
+      width: 800px;
+      background: #f1f5f9;
+      padding: 28px;
+    }
+
+    /* ヘッダー */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 26px 30px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    .header-label {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .header-title {
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+    }
+
+    .header-date {
+      text-align: right;
+    }
+
+    .header-date .date {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .header-date .time {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* セクション共通 */
+    .section {
+      margin-bottom: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-market {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge-cvs {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge-ai {
+      background: #f3e8ff;
+      color: #7e22ce;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    /* 株価グリッド */
+    .stock-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .stock-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px 22px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .stock-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .stock-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .stock-symbol {
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .stock-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stock-price {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .stock-unit {
+      font-size: 15px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .stock-diff-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stock-diff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .stock-diff-pill.up {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .stock-diff-pill.down {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .stock-diff-pill.flat {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .stock-asof {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    /* ニュースカード */
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .news-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px 22px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .news-num {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .news-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .news-headline {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .news-summary {
+      font-size: 15px;
+      color: #334155;
+      line-height: 1.55;
+      margin-bottom: 8px;
+    }
+
+    .news-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .news-source {
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: #475569;
+    }
+
+    /* AIハイライトカード */
+    .ai-card {
+      background: linear-gradient(135deg, #faf5ff 0%, #ffffff 60%);
+      border: 1.5px solid #d8b4fe;
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 4px 12px rgba(126, 34, 206, 0.07);
+    }
+
+    .ai-card .news-headline {
+      color: #581c87;
+      font-size: 20px;
+    }
+
+    .ai-card .news-source {
+      background: #f3e8ff;
+      color: #6b21a8;
+    }
+
+    .empty-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px 22px;
+      color: #64748b;
+      font-size: 15px;
+      border: 1px dashed #cbd5e1;
+      text-align: center;
+    }
+
+    /* フッター */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="report-container">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div>
+        <div class="header-label">MORNING BRIEFING</div>
+        <h1 class="header-title">株価・コンビニ・AIレポート</h1>
+      </div>
+      <div class="header-date">
+        <div class="date">{{ date_str }}</div>
+        <div class="time">配信 {{ time_str }}</div>
+      </div>
+    </header>
+
+    <!-- 株価セクション -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-badge badge-market">MARKET</span>
+        <h2 class="section-title">マーケット概況（直近終値）</h2>
+      </div>
+      <div class="stock-grid">
+        {% for s in stocks %}
+        <div class="stock-card">
+          <div class="stock-top">
+            <span class="stock-name">{{ s.name }}</span>
+            <span class="stock-symbol">{{ s.symbol }}</span>
+          </div>
+          <div class="stock-price-row">
+            <span class="stock-price">{{ s.price_formatted }}</span>
+            {% if s.price is not none %}<span class="stock-unit">円</span>{% endif %}
+          </div>
+          <div class="stock-diff-row">
+            <span class="stock-diff-pill {{ s.direction }}">
+              {% if s.direction == 'up' %}▲{% elif s.direction == 'down' %}▼{% else %}■{% endif %}
+              {{ s.change_formatted }} ({{ s.change_pct_formatted }})
+            </span>
+            <span class="stock-asof">{{ s.as_of }} 終値</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- コンビニ業界ニュースセクション -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-badge badge-cvs">RETAIL / CVS</span>
+        <h2 class="section-title">コンビニ業界 重要ニュース</h2>
+      </div>
+      {% if convenience_news %}
+      <div class="news-list">
+        {% for item in convenience_news %}
+        <article class="news-card">
+          <div class="news-num">{{ loop.index }}</div>
+          <div class="news-body">
+            <h3 class="news-headline">{{ item.headline }}</h3>
+            <p class="news-summary">{{ item.summary }}</p>
+            <div class="news-meta">
+              <span class="news-source">{{ item.source }}</span>
+              {% if item.published_str %}<span>{{ item.published_str }}</span>{% endif %}
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-card">直近の該当ニュースを取得できませんでした。</div>
+      {% endif %}
+    </section>
+
+    <!-- AIニュースセクション -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-badge badge-ai">AI PICKUP</span>
+        <h2 class="section-title">今日の注目AIニュース</h2>
+      </div>
+      {% if ai_news %}
+        {% for item in ai_news %}
+        <article class="ai-card">
+          <h3 class="news-headline">{{ item.headline }}</h3>
+          <p class="news-summary">{{ item.summary }}</p>
+          <div class="news-meta">
+            <span class="news-source">{{ item.source }}</span>
+            {% if item.published_str %}<span>{{ item.published_str }}</span>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+      <div class="empty-card">直近の該当AIニュースを取得できませんでした。</div>
+      {% endif %}
+    </section>
+
+    <footer class="footer">
+      ※元記事の詳細は同時送信されたURLリストをご確認ください
+    </footer>
+  </div>
+</body>
+</html>
