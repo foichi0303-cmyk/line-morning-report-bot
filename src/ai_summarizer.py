@@ -84,6 +84,7 @@ def select_and_summarize(
 必ず **{count}件** 選定してください（候補が{count}件未満の場合は全件）。
 
 【制約条件】
+- 単発の新商品・スイーツPR、キャンペーン告知、事件・事故報道は原則除外すること。
 - 重複するトピック（同じ出来事を報じた別媒体の記事）は1件に絞り、多様なトピックを選ぶこと。
 - 各記事について以下を作成すること：
   - `index`: 候補リストの番号（整数）
@@ -142,8 +143,8 @@ def summarize_convenience_news(articles: List[NewsArticle]) -> List[SummarizedNe
         articles=articles,
         count=3,
         category_instruction=(
-            "コンビニ業界（セブン-イレブン、ローソン、ファミリーマート、親会社動向、商品戦略、業績、店舗施策など）"
-            "においてビジネス的に重要度が高い記事を"
+            "コンビニ・スーパー・ドラッグストアなど小売業界の実務や経営に影響が大きい記事"
+            "（業績・決算、出店・店舗施策、値上げ・価格戦略、人手不足対策、DX、物流、親会社動向など）を"
         ),
     )
 
@@ -153,6 +154,7 @@ def summarize_ai_news(articles: List[NewsArticle]) -> List[SummarizedNews]:
         articles=articles,
         count=1,
         category_instruction=(
-            "生成AI・AI業界において最も注目度が高く、ビジネスや技術トレンドへのインパクトが大きい記事を"
+            "岡山県（岡山市・倉敷市を含む）の地域ビジネス・商業・開業・企業動向・開発・自治体動向において"
+            "注目度や影響が大きい記事を"
         ),
     )

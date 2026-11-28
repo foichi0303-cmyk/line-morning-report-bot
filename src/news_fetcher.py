@@ -1,4 +1,4 @@
-"""ニュースRSS取得モジュール（Googleニュース / Ledge.ai）"""
+"""ニュースRSS取得モジュール（Googleニュース：小売業界 / 岡山県）"""
 
 from __future__ import annotations
 
@@ -22,11 +22,16 @@ USER_AGENT = (
 )
 
 CONVENIENCE_QUERY = (
-    "コンビニ OR セブンイレブン OR ローソン OR ファミリーマート "
-    "(日本経済新聞 OR 読売新聞 OR 朝日新聞 OR 毎日新聞 OR 産経新聞 OR 時事通信 OR 共同通信)"
+    "(コンビニ OR セブンイレブン OR セブン OR ローソン OR ファミリーマート OR ファミマ "
+    "OR スーパー OR ドラッグストア OR 小売業) "
+    "(経営 OR 業績 OR 出店 OR 店舗 OR 値上げ OR 人手不足 OR DX OR 物流 OR 決算) "
+    "-逮捕 -強盗 -事件 -事故"
 )
-AI_QUERY = "生成AI OR AI 最新"
-LEDGE_AI_RSS = "https://ledge.ai/feed/"
+OKAYAMA_QUERY = (
+    "(岡山県 OR 岡山市 OR 倉敷市) "
+    "(経済 OR 商業 OR 開業 OR 企業 OR 開発 OR 自治体) "
+    "-逮捕 -強盗 -事件 -事故"
+)
 
 
 @dataclass
@@ -146,7 +151,7 @@ def _filter_recent_and_dedupe(
 
 
 def fetch_convenience_news() -> List[NewsArticle]:
-    """コンビニ業界ニュース候補を取得する。"""
+    """コンビニ・小売業界ニュース候補を取得する。"""
     url = _build_google_news_rss_url(f"{CONVENIENCE_QUERY} when:2d")
     articles = _fetch_rss(url, fallback_source="Googleニュース")
     if len(articles) < 5:
@@ -157,9 +162,11 @@ def fetch_convenience_news() -> List[NewsArticle]:
 
 
 def fetch_ai_news() -> List[NewsArticle]:
-    """AIニュース候補を取得する（Googleニュース + Ledge.ai）。"""
-    google_url = _build_google_news_rss_url(f"{AI_QUERY} when:2d")
+    """岡山県の経済・商業・自治体ニュース候補を取得する（互換性のため関数名維持）。"""
+    google_url = _build_google_news_rss_url(f"{OKAYAMA_QUERY} when:2d")
     articles = _fetch_rss(google_url, fallback_source="Googleニュース")
-    ledge_articles = _fetch_rss(LEDGE_AI_RSS, fallback_source="Ledge.ai")
-    articles.extend(ledge_articles)
+    if len(articles) < 5:
+        # when:2d で少なければ期間指定なしで再取得
+        fallback_url = _build_google_news_rss_url(OKAYAMA_QUERY)
+        articles.extend(_fetch_rss(fallback_url, fallback_source="Googleニュース"))
     return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=20)
