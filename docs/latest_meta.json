@@ -1,6 +1,15 @@
 {
-  "generated_at": "2026-11-28T20:41:51.723994+09:00",
+  "generated_at": "2026-11-28T20:52:44.306188+09:00",
   "date_label": "11/28（土）",
+  "nikkei_news": [
+    {
+      "headline": "攻める資金調達 金利3％に負けない生存戦略",
+      "summary": "攻める資金調達 金利3％に負けない生存戦略",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBER19KVWhUOHY5eW8za29tcGxERDNBcEZkSF84WDdEdEJzVF9qa3JjQ0xRTXEwS25TS3didU05MFlDcHJGd3VaV09FenVjZXB6VmZDVDdGSUU3V1BwUk1YWWExZ2Y?oc=5",
+      "source": "日経ビジネス電子版",
+      "published_str": "11/28 18:36"
+    }
+  ],
   "convenience_news": [
     {
       "headline": "ファミリーマートのドラクエくじ、28日10時から…",
@@ -26,11 +35,11 @@
   ],
   "ai_news": [
     {
-      "headline": "公開された「水幕ホース」",
-      "summary": "公開された「水幕ホース」",
-      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFA1eUdiVlpxaURMa2szVXRUU2d2bWpKblNGbVpCY01tWHZpTXhKY3FQZGdnMmEtR3cxNkIzanhBYlVWSDU3RlVraE1TUlZGYk5WWVZVYw?oc=5",
-      "source": "岡山経済新聞",
-      "published_str": "11/28 14:05"
+      "headline": "小型モビリティも登場　事業者や団体と商店会がタッ…",
+      "summary": "小型モビリティも登場　事業者や団体と商店会がタッグを組み岡山市の商店街でイベント【岡山】",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE96T3dra3k1VlBpSnBqNkdPdElMTGR5eTNfcXBFT1o4cmNucHJzQnFaYWNJMkZpc1owaFBMOXZJLThrY2UtM0E0YW1XV3Y2NmhOakRENnRWVjZ5c1hsMGMyNHlva0tqZFZnQmJPNG10WHhLUdIBckFVX3lxTE96T3dra3k1VlBpSnBqNkdPdElMTGR5eTNfcXBFT1o4cmNucHJzQnFaYWNJMkZpc1owaFBMOXZJLThrY2UtM0E0YW1XV3Y2NmhOakRENnRWVjZ5c1hsMGMyNHlva0tqZFZnQmJPNG10WHhLUQ?oc=5",
+      "source": "ｄメニューニュース",
+      "published_str": "11/28 18:00"
     }
   ]
 }
