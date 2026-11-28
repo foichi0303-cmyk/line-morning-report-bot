@@ -83,18 +83,59 @@ def build_article_links_flex(
     date_label: str,
     convenience_news: List[Dict[str, str]],
     ai_news: List[Dict[str, str]],
+    nikkei_news: List[Dict[str, str]] | None = None,
 ) -> Dict[str, Any]:
     """元記事リンク用のFlex Message（カード型）を作成する。"""
     body_contents: List[Dict[str, Any]] = [
+        {
+            "type": "text",
+            "text": "日経トップニュース",
+            "size": "sm",
+            "weight": "bold",
+            "color": "#92400e",
+            "wrap": True,
+        }
+    ]
+
+    if nikkei_news:
+        for item in nikkei_news:
+            body_contents.append(
+                _build_article_block(
+                    item=item,
+                    prefix="★ ",
+                    button_color="#1e3a8a",
+                )
+            )
+    else:
+        body_contents.append(
+            {
+                "type": "text",
+                "text": "該当記事なし",
+                "size": "sm",
+                "color": "#64748b",
+                "margin": "sm",
+            }
+        )
+
+    body_contents.append(
+        {
+            "type": "separator",
+            "margin": "lg",
+            "color": "#e2e8f0",
+        }
+    )
+
+    body_contents.append(
         {
             "type": "text",
             "text": "コンビニ・小売業界ニュース",
             "size": "sm",
             "weight": "bold",
             "color": "#15803d",
+            "margin": "lg",
             "wrap": True,
         }
-    ]
+    )
 
     if convenience_news:
         for i, item in enumerate(convenience_news, start=1):
@@ -193,12 +234,14 @@ def build_url_list_text(
     date_label: str,
     convenience_news: List[Dict[str, str]],
     ai_news: List[Dict[str, str]],
+    nikkei_news: List[Dict[str, str]] | None = None,
 ) -> str:
     """元記事リンク用のFlex MessageをJSON文字列として返す（main.pyとの互換性維持）。"""
     flex_message = build_article_links_flex(
         date_label=date_label,
         convenience_news=convenience_news,
         ai_news=ai_news,
+        nikkei_news=nikkei_news,
     )
     return json.dumps(flex_message, ensure_ascii=False)
 

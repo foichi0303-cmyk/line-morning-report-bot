@@ -99,6 +99,11 @@
       color: #1d4ed8;
     }
 
+    .badge-nikkei {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     .badge-cvs {
       background: #dcfce7;
       color: #15803d;
@@ -278,6 +283,26 @@
       color: #475569;
     }
 
+    /* 日経トップニュースハイライトカード（ネイビー×ゴールド系） */
+    .nikkei-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #f8fafc 55%, #ffffff 100%);
+      border: 1.5px solid #d97706;
+      border-left: 6px solid #1e3a8a;
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 4px 14px rgba(30, 58, 138, 0.08);
+    }
+
+    .nikkei-card .news-headline {
+      color: #0f172a;
+      font-size: 20px;
+    }
+
+    .nikkei-card .news-source {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     /* 岡山ハイライトカード（エメラルド/ティール系） */
     .ai-card {
       background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 55%, #ffffff 100%);
@@ -357,6 +382,28 @@
         </div>
         {% endfor %}
       </div>
+    </section>
+
+    <!-- 日経トップニュースセクション -->
+    <section class="section">
+      <div class="section-header">
+        <span class="section-badge badge-nikkei">NIKKEI TOP</span>
+        <h2 class="section-title">今日のトップニュース（日経）</h2>
+      </div>
+      {% if nikkei_news %}
+        {% for item in nikkei_news %}
+        <article class="nikkei-card">
+          <h3 class="news-headline">{{ item.headline }}</h3>
+          <p class="news-summary">{{ item.summary }}</p>
+          <div class="news-meta">
+            <span class="news-source">{{ item.source }}</span>
+            {% if item.published_str %}<span>{{ item.published_str }}</span>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      {% else %}
+      <div class="empty-card">直近の日経トップニュースを取得できませんでした。</div>
+      {% endif %}
     </section>
 
     <!-- コンビニ・小売業界ニュースセクション -->

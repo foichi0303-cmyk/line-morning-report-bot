@@ -1,4 +1,4 @@
-"""ニュースRSS取得モジュール（Googleニュース：小売業界 / 岡山県）"""
+"""ニュースRSS取得モジュール（Googleニュース：日経トップ / 小売業界 / 岡山県）"""
 
 from __future__ import annotations
 
@@ -21,6 +21,10 @@ USER_AGENT = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 
+NIKKEI_TOP_QUERY = (
+    "site:nikkei.com "
+    "-逮捕 -強盗 -事件 -事故 -スポーツ -プロ野球 -サッカー -エンタメ -芸能"
+)
 CONVENIENCE_QUERY = (
     "(コンビニ OR セブンイレブン OR セブン OR ローソン OR ファミリーマート OR ファミマ "
     "OR スーパー OR ドラッグストア OR 小売業) "
@@ -148,6 +152,17 @@ def _filter_recent_and_dedupe(
         len(recent),
     )
     return unique[:max_count]
+
+
+def fetch_nikkei_top_news() -> List[NewsArticle]:
+    """日本経済新聞の主要ニュース候補を取得する。"""
+    url = _build_google_news_rss_url(f"{NIKKEI_TOP_QUERY} when:2d")
+    articles = _fetch_rss(url, fallback_source="日本経済新聞")
+    if len(articles) < 5:
+        # when:2d で少なければ期間指定なしで再取得
+        fallback_url = _build_google_news_rss_url(NIKKEI_TOP_QUERY)
+        articles.extend(_fetch_rss(fallback_url, fallback_source="日本経済新聞"))
+    return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=20)
 
 
 def fetch_convenience_news() -> List[NewsArticle]:

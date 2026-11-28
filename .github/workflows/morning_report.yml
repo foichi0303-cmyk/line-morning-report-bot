@@ -2,8 +2,8 @@ name: Morning LINE Report
 
 on:
   schedule:
-    # 平日（月〜金）朝 7:00 JST = 日〜木 22:00 UTC
-    - cron: "0 22 * * 0-4"
+    # 平日（月〜金）朝 6:30 JST = 日〜木 21:30 UTC
+    - cron: "30 21 * * 0-4"
   workflow_dispatch:
 
 permissions:

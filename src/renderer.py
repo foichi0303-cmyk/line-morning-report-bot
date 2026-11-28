@@ -22,6 +22,7 @@ def render_report_image(
     report_dt: datetime,
     template_dir: Path,
     output_path: Path,
+    nikkei_news: List[SummarizedNews] | None = None,
 ) -> Path:
     """Jinja2でHTMLを生成し、Playwright(Chromium)でPNGスクリーンショットを保存する。"""
     env = Environment(
@@ -35,6 +36,7 @@ def render_report_image(
         date_str=report_dt.strftime(f"%Y年%m月%d日（{weekday_ja}）"),
         time_str=report_dt.strftime("%H:%M JST"),
         stocks=stocks,
+        nikkei_news=nikkei_news or [],
         convenience_news=convenience_news,
         ai_news=ai_news,
     )

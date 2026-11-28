@@ -138,6 +138,17 @@ def select_and_summarize(
         return _fallback_selection(articles, count)
 
 
+def summarize_nikkei_top_news(articles: List[NewsArticle]) -> List[SummarizedNews]:
+    return select_and_summarize(
+        articles=articles,
+        count=1,
+        category_instruction=(
+            "コンビニ業界に限定せず、日本経済・企業・政策・国際情勢などの幅広い分野から、"
+            "「今日の一面級・最も重要度が高いトップトピック」となる記事を"
+        ),
+    )
+
+
 def summarize_convenience_news(articles: List[NewsArticle]) -> List[SummarizedNews]:
     return select_and_summarize(
         articles=articles,

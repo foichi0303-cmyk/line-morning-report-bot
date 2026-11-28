@@ -19,9 +19,17 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.ai_summarizer import summarize_ai_news, summarize_convenience_news
+from src.ai_summarizer import (
+    summarize_ai_news,
+    summarize_convenience_news,
+    summarize_nikkei_top_news,
+)
 from src.line_sender import build_url_list_text, send_line_report
-from src.news_fetcher import fetch_ai_news, fetch_convenience_news
+from src.news_fetcher import (
+    fetch_ai_news,
+    fetch_convenience_news,
+    fetch_nikkei_top_news,
+)
 from src.renderer import render_report_image
 from src.stock_fetcher import fetch_all_stocks
 
@@ -73,18 +81,31 @@ def run_generate() -> None:
         logger.info("株価: %s (%s) %s %s (%s)", s.name, s.symbol, s.price_formatted, s.change_formatted, s.change_pct_formatted)
 
     logger.info("=== 2. ニュースRSS取得 ===")
+    nikkei_raw = fetch_nikkei_top_news()
     conv_raw = fetch_convenience_news()
     ai_raw = fetch_ai_news()
-    logger.info("取得件数: コンビニ=%d件, AI=%d件", len(conv_raw), len(ai_raw))
+    logger.info(
+        "取得件数: 日経=%d件, コンビニ・小売=%d件, 岡山=%d件",
+        len(nikkei_raw),
+        len(conv_raw),
+        len(ai_raw),
+    )
 
     logger.info("=== 3. Gemini API 選定・要約 ===")
+    nikkei_summary = summarize_nikkei_top_news(nikkei_raw)
     conv_summary = summarize_convenience_news(conv_raw)
     ai_summary = summarize_ai_news(ai_raw)
-    logger.info("選定件数: コンビニ=%d件, AI=%d件", len(conv_summary), len(ai_summary))
+    logger.info(
+        "選定件数: 日経=%d件, コンビニ・小売=%d件, 岡山=%d件",
+        len(nikkei_summary),
+        len(conv_summary),
+        len(ai_summary),
+    )
 
     logger.info("=== 4. レポート画像生成 ===")
     render_report_image(
         stocks=stocks,
+        nikkei_news=nikkei_summary,
         convenience_news=conv_summary,
         ai_news=ai_summary,
         report_dt=now_jst,
@@ -96,6 +117,7 @@ def run_generate() -> None:
     meta = {
         "generated_at": now_jst.isoformat(),
         "date_label": date_label,
+        "nikkei_news": [asdict(item) for item in nikkei_summary],
         "convenience_news": [asdict(item) for item in conv_summary],
         "ai_news": [asdict(item) for item in ai_summary],
     }
@@ -116,6 +138,7 @@ def run_send() -> None:
         date_label=meta["date_label"],
         convenience_news=meta.get("convenience_news", []),
         ai_news=meta.get("ai_news", []),
+        nikkei_news=meta.get("nikkei_news", []),
     )
 
     logger.info("=== 5. LINE Messaging API 送信 ===")
