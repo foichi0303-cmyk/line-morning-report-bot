@@ -31,10 +31,70 @@ CONVENIENCE_QUERY = (
     "(経営 OR 業績 OR 出店 OR 店舗 OR 値上げ OR 人手不足 OR DX OR 物流 OR 決算) "
     "-逮捕 -強盗 -事件 -事故"
 )
-OKAYAMA_QUERY = (
-    "(岡山県 OR 岡山市 OR 倉敷市) "
-    "(経済 OR 商業 OR 開業 OR 企業 OR 開発 OR 自治体) "
-    "-逮捕 -強盗 -事件 -事故"
+OKAYAMA_LOCAL_MEDIA_QUERY = (
+    "(岡山県 OR 岡山市 OR 倉敷市 OR 津山市 OR 玉野市 OR 総社市 OR 瀬戸内) "
+    "(RSK OR 山陽放送 OR OHK OR 岡山放送 OR KSB OR 瀬戸内海放送 OR NHK岡山 OR 山陽新聞) "
+    "-逮捕 -強盗 -事件 -事故 -スポーツ -プロ野球 -サッカー -五輪 -W杯 -Ｗ杯 -芸能 -エンタメ"
+)
+OKAYAMA_TITLE_QUERY = (
+    "(intitle:岡山 OR intitle:岡山市 OR intitle:倉敷 OR intitle:倉敷市 OR intitle:津山 OR intitle:玉野 OR intitle:総社 OR intitle:瀬戸内) "
+    "(商業 OR 開業 OR オープン OR イベント OR 交通 OR 天気 OR 自治体 OR 企業 OR 経済 OR 開発 OR 観光) "
+    "-逮捕 -強盗 -事件 -事故 -スポーツ -プロ野球 -サッカー -五輪 -W杯 -Ｗ杯 -芸能 -エンタメ"
+)
+OKAYAMA_TITLE_KEYWORDS = (
+    "岡山",
+    "倉敷",
+    "津山",
+    "玉野",
+    "笠岡",
+    "井原",
+    "総社",
+    "高梁",
+    "新見",
+    "備前",
+    "瀬戸内",
+    "赤磐",
+    "真庭",
+    "美作",
+    "浅口",
+    "児島",
+    "水島",
+    "玉島",
+    "瀬戸大橋",
+    "後楽園",
+    "晴れの国",
+    "吉備",
+)
+OKAYAMA_LOCAL_SOURCES = (
+    "rsk",
+    "山陽放送",
+    "ohk",
+    "岡山放送",
+    "ksb",
+    "瀬戸内海放送",
+    "nhk",
+    "山陽新聞",
+    "岡山経済新聞",
+    "テレビせとうち",
+    "tsc",
+)
+OKAYAMA_EXCLUDE_KEYWORDS = (
+    "逮捕",
+    "強盗",
+    "殺人",
+    "容疑者",
+    "ひき逃げ",
+    "W杯",
+    "Ｗ杯",
+    "ワールドカップ",
+    "プロ野球",
+    "大リーグ",
+    "MLB",
+    "Jリーグ",
+    "Ｊリーグ",
+    "大相撲",
+    "五輪",
+    "オリンピック",
 )
 
 
@@ -176,12 +236,52 @@ def fetch_convenience_news() -> List[NewsArticle]:
     return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=25)
 
 
+def _is_okayama_local_source(source: str) -> bool:
+    src_lower = source.lower()
+    return any(keyword in src_lower for keyword in OKAYAMA_LOCAL_SOURCES)
+
+
+def _has_okayama_title_keyword(title: str) -> bool:
+    return any(keyword in title for keyword in OKAYAMA_TITLE_KEYWORDS)
+
+
+def _has_okayama_excluded_keyword(title: str) -> bool:
+    return any(keyword in title for keyword in OKAYAMA_EXCLUDE_KEYWORDS)
+
+
 def fetch_ai_news() -> List[NewsArticle]:
-    """岡山県の経済・商業・自治体ニュース候補を取得する（互換性のため関数名維持）。"""
-    google_url = _build_google_news_rss_url(f"{OKAYAMA_QUERY} when:2d")
-    articles = _fetch_rss(google_url, fallback_source="Googleニュース")
-    if len(articles) < 5:
-        # when:2d で少なければ期間指定なしで再取得
-        fallback_url = _build_google_news_rss_url(OKAYAMA_QUERY)
-        articles.extend(_fetch_rss(fallback_url, fallback_source="Googleニュース"))
-    return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=20)
+    """岡山県の地元密着ニュース候補を取得する（RSK/OHK/KSB/NHK岡山等優先、互換性のため関数名維持）。"""
+    articles: List[NewsArticle] = []
+
+    # 1. 岡山ローカル媒体（RSK・OHK・KSB・NHK岡山・山陽新聞等）を優先取得
+    local_media_url = _build_google_news_rss_url(f"{OKAYAMA_LOCAL_MEDIA_QUERY} when:2d")
+    local_media_articles = _fetch_rss(local_media_url, fallback_source="Googleニュース")
+    if len(local_media_articles) < 5:
+        fallback_media_url = _build_google_news_rss_url(OKAYAMA_LOCAL_MEDIA_QUERY)
+        local_media_articles.extend(_fetch_rss(fallback_media_url, fallback_source="Googleニュース"))
+    articles.extend(local_media_articles)
+
+    # 2. タイトルに岡山・倉敷等の地名を含む地域密着記事を取得
+    title_url = _build_google_news_rss_url(f"{OKAYAMA_TITLE_QUERY} when:2d")
+    title_articles = _fetch_rss(title_url, fallback_source="Googleニュース")
+    if len(title_articles) < 5:
+        fallback_title_url = _build_google_news_rss_url(OKAYAMA_TITLE_QUERY)
+        title_articles.extend(_fetch_rss(fallback_title_url, fallback_source="Googleニュース"))
+    articles.extend(title_articles)
+
+    # 事件・スポーツ等のノイズ記事を除外
+    filtered = [a for a in articles if not _has_okayama_excluded_keyword(a.title)]
+    deduped = _filter_recent_and_dedupe(filtered, hours=48, min_count=3, max_count=30)
+
+    # 地方紙・ローカル局の全国ニュース転載を弾くため、タイトルに岡山関連語を含む記事を最優先
+    strict_local = [
+        a for a in deduped if _has_okayama_title_keyword(a.title) and _is_okayama_local_source(a.source)
+    ]
+    title_local = [
+        a for a in deduped if _has_okayama_title_keyword(a.title) and not _is_okayama_local_source(a.source)
+    ]
+    prioritized = strict_local + title_local
+    if prioritized:
+        return prioritized[:20]
+
+    return deduped[:20]

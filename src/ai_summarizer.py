@@ -62,6 +62,7 @@ def select_and_summarize(
     articles: List[NewsArticle],
     count: int,
     category_instruction: str,
+    extra_constraints: str = "",
 ) -> List[SummarizedNews]:
     """候補記事からGemini APIで重要記事を選定し、見出しと要約を作成する。"""
     if not articles:
@@ -79,13 +80,15 @@ def select_and_summarize(
         for i, art in enumerate(articles)
     )
 
+    extra_block = f"\n{extra_constraints}" if extra_constraints else ""
+
     prompt = f"""あなたはビジネスパーソン向けの朝刊ニュース編集長です。
 以下の候補記事リストから、{category_instruction}
 必ず **{count}件** 選定してください（候補が{count}件未満の場合は全件）。
 
 【制約条件】
 - 単発の新商品・スイーツPR、キャンペーン告知、事件・事故報道は原則除外すること。
-- 重複するトピック（同じ出来事を報じた別媒体の記事）は1件に絞り、多様なトピックを選ぶこと。
+- 重複するトピック（同じ出来事を報じた別媒体の記事）は1件に絞り、多様なトピックを選ぶこと。{extra_block}
 - 各記事について以下を作成すること：
   - `index`: 候補リストの番号（整数）
   - `headline`: **25文字以内**の簡潔で分かりやすい日本語見出し
@@ -165,7 +168,12 @@ def summarize_ai_news(articles: List[NewsArticle]) -> List[SummarizedNews]:
         articles=articles,
         count=1,
         category_instruction=(
-            "岡山県（岡山市・倉敷市を含む）の地域ビジネス・商業・開業・企業動向・開発・自治体動向において"
-            "注目度や影響が大きい記事を"
+            "岡山県内（岡山市・倉敷市など）の具体的な地域ニュース"
+            "（商業施設、イベント、交通、天気、自治体、地元企業など）において、"
+            "地元住民やビジネスパーソンにとって注目度や実用性が高いローカル記事を"
+        ),
+        extra_constraints=(
+            "- 【厳守】岡山県内の具体的な地域ニュース（商業施設、イベント、交通、天気、自治体、地元企業など）のみを採用し、"
+            "東京のニュースや全国ニュースの転載は完全に除外すること。"
         ),
     )
