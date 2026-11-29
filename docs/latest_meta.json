@@ -1,23 +1,45 @@
 {
-  "generated_at": "2026-11-29T19:01:02.517452+09:00",
-  "date_label": "11/29（日）",
+  "generated_at": "2026-11-30T07:15:07.525095+09:00",
+  "date_label": "11/30（月）",
   "nikkei_news": [
     {
-      "headline": "11月29日 日曜日 日経脳活クイズ／ナンプレ …",
-      "summary": "11月29日 日曜日 日経脳活クイズ／ナンプレ 2026.11.29",
-      "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE42SDZGTHFFQ1pNbDNCZFRBLWZibFNvQzhPTnl4VWNiYVhaazRFdUoyQXBSNURPRTcwbDYzVFduRHZfcU5rQU8tdzktb1NJeGNGRVQ1OF91eXZjOFA3?oc=5",
-      "source": "日経BizGate",
-      "published_str": "11/29 01:07"
+      "headline": "世界一の才能はどう育まれたのか 高校生の科学大会…",
+      "summary": "世界一の才能はどう育まれたのか 高校生の科学大会で最高賞の栗林さんに聞く",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5TUGI5Vjl5c3pjQmF4akl6ZDhnUk1PZGpESmFRLXNMSlVnSmRXTlVRTXNzUkJtd1BEcWFjSEtXNG80VlByTk9pVW1IZWRETXBuTkF6TzVRMWZXRHh2Y3lsWg?oc=5",
+      "source": "日本経済新聞",
+      "published_str": "11/30 06:30"
     }
   ],
-  "convenience_news": [],
+  "convenience_news": [
+    {
+      "headline": "市の法律相談、日野・高幡台団地のコンビニでリモー…",
+      "summary": "市の法律相談、日野・高幡台団地のコンビニでリモートでも きょうから受け付け",
+      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1BMUhMX3g0SnVkZXBtbWp6dWtER3dDSGxSVl9DdnhQdld2S0lyNzluSndYTjhQUy1pUWVUNHJfd1M5MWl3Y2k5eTRzelFoc1ZMZUhv?oc=5",
+      "source": "東京新聞",
+      "published_str": "11/30 07:05"
+    },
+    {
+      "headline": "少数株ドットコムがコンビニ経営をテーマに読書会開…",
+      "summary": "少数株ドットコムがコンビニ経営をテーマに読書会開催へ",
+      "url": "https://news.google.com/rss/articles/CBMiR0FVX3lxTFBHYzd0RzR3VFpjX1dOWDVnZGNrdGo4RmdNUk1NdXdDZS1zZlhSTjZ5NkxaTGpfNU5CcS0tRFVsYlpaUDFhNW1j?oc=5",
+      "source": "Dellows News",
+      "published_str": "11/30 00:50"
+    },
+    {
+      "headline": "『ピクミン ブルーム』ファミマデコはどうなった!…",
+      "summary": "『ピクミン ブルーム』ファミマデコはどうなった!? そろそろ結果を出したい5周年のお菓子界隈リポー…",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE4zMlZKMHNXZDAzcks0dE1fWnYwVkdCd2NJSS13OS1ncG5aZlkxOFJUbzRUVnotbHNyMGctMml0b1FFWS1pejBjd0dSSQ?oc=5",
+      "source": "ガジェット通信",
+      "published_str": "11/29 21:00"
+    }
+  ],
   "ai_news": [
     {
-      "headline": "2024年9月の倉敷商店街火災から約2年――。地…",
-      "summary": "2024年9月の倉敷商店街火災から約2年――。地域に愛された『笑咲屋 はなび』が2026年12月3…",
-      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBJVmRuYnNhYWI1bUNDUjhkNzAwbElrSzY2S05nZUpHMDdjUzN3MlU1djZ6QjViaVZpaDdsREdwQUcxN3hfU0RFcHBTSG1iZTVLWER4Ug?oc=5",
-      "source": "岡山経済新聞",
-      "published_str": "11/28 14:35"
+      "headline": "第27回作州津山なべまつり",
+      "summary": "第27回作州津山なべまつり",
+      "url": "https://news.google.com/rss/articles/CBMiSkFVX3lxTE8yZWtKLVIzSFNDRUM3UXdnd0ZhU0h1bnNSVDdrWm8xSlJhOGJjbnBrRGc5ekV3UlZxM3NYOTRGb3J6aXh1QWlJUldn?oc=5",
+      "source": "OHK岡山放送",
+      "published_str": "11/30 00:49"
     }
   ]
 }
