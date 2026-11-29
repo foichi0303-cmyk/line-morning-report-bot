@@ -6,7 +6,7 @@ import calendar
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import List
+from typing import Callable, List
 from urllib.parse import quote_plus
 
 import feedparser
@@ -15,6 +15,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 JST = timezone(timedelta(hours=9))
+FALLBACK_LOOKBACK_HOURS = 72
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -176,16 +177,25 @@ def _fetch_rss(url: str, fallback_source: str, timeout: int = 15) -> List[NewsAr
     return articles
 
 
-def _filter_recent_and_dedupe(
-    articles: List[NewsArticle],
-    hours: int = 48,
-    min_count: int = 5,
-    max_count: int = 25,
-) -> List[NewsArticle]:
-    """直近N時間以内の記事を優先し、タイトル重複を除いて最新順で返す。"""
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(hours=hours)
+def _get_target_lookback_hours(now_jst: datetime | None = None) -> int:
+    """実行曜日（JST）に応じて対象期間（時間）を切り替える。
 
+    - 月曜日（weekday == 0）: 週末（金〜日）分を含めるため過去72時間以内
+    - 火曜〜金曜（およびその他）: 過去24時間以内
+    """
+    current = now_jst or datetime.now(JST)
+    if current.weekday() == 0:
+        return 72
+    return 24
+
+
+def _hours_to_google_when(hours: int) -> str:
+    days = max(1, (hours + 23) // 24)
+    return f"when:{days}d"
+
+
+def _dedupe_and_sort(articles: List[NewsArticle]) -> List[NewsArticle]:
+    """タイトル重複を除き、公開日時降順で返す。"""
     seen_titles: set[str] = set()
     unique: List[NewsArticle] = []
     for art in articles:
@@ -200,40 +210,106 @@ def _filter_recent_and_dedupe(
         key=lambda a: a.published_at or datetime(1970, 1, 1, tzinfo=timezone.utc),
         reverse=True,
     )
+    return unique
 
-    recent = [a for a in unique if a.published_at and a.published_at >= cutoff]
-    if len(recent) >= min_count:
-        return recent[:max_count]
 
-    # 直近48時間以内の記事が少ない場合はフォールバックとして新しい順で補完
-    logger.info(
-        "直近%d時間以内の記事が%d件のため、期間外も含めて補完します。",
-        hours,
-        len(recent),
+def _filter_within_hours(articles: List[NewsArticle], hours: int) -> List[NewsArticle]:
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    return [a for a in articles if a.published_at and a.published_at >= cutoff]
+
+
+def _fetch_queries_for_period(
+    queries: List[str],
+    fallback_source: str,
+    when_clause: str | None,
+) -> List[NewsArticle]:
+    collected: List[NewsArticle] = []
+    for query in queries:
+        full_query = f"{query} {when_clause}" if when_clause else query
+        url = _build_google_news_rss_url(full_query)
+        collected.extend(_fetch_rss(url, fallback_source=fallback_source))
+    return collected
+
+
+def _fetch_with_weekday_window(
+    queries: List[str],
+    fallback_source: str,
+    max_count: int,
+    label: str,
+    post_filter: Callable[[List[NewsArticle]], List[NewsArticle]] | None = None,
+) -> List[NewsArticle]:
+    """曜日別期間（月曜72h / 火〜金24h）で取得し、0件時は自動で72hに広げて再検索する。"""
+    target_hours = _get_target_lookback_hours()
+    logger.info("%s: 対象期間を過去%d時間以内に設定して取得します。", label, target_hours)
+
+    def _apply(raw_articles: List[NewsArticle], hours: int | None) -> List[NewsArticle]:
+        deduped = _dedupe_and_sort(raw_articles)
+        scoped = _filter_within_hours(deduped, hours) if hours is not None else deduped
+        return post_filter(scoped) if post_filter else scoped
+
+    # 1. 曜日ごとの標準期間（月曜72h / 火〜金24h）で取得
+    initial_raw = _fetch_queries_for_period(
+        queries=queries,
+        fallback_source=fallback_source,
+        when_clause=_hours_to_google_when(target_hours),
     )
-    return unique[:max_count]
+    results = _apply(initial_raw, hours=target_hours)
+    if results:
+        return results[:max_count]
+
+    # 2. 安全策（フォールバック）: 0件だった場合は過去72時間以内に広げて再検索
+    if target_hours < FALLBACK_LOOKBACK_HOURS:
+        logger.info(
+            "%s: 過去%d時間以内の該当記事が0件のため、過去%d時間以内に広げて再検索します。",
+            label,
+            target_hours,
+            FALLBACK_LOOKBACK_HOURS,
+        )
+        widened_raw = _fetch_queries_for_period(
+            queries=queries,
+            fallback_source=fallback_source,
+            when_clause=_hours_to_google_when(FALLBACK_LOOKBACK_HOURS),
+        )
+        results = _apply(widened_raw, hours=FALLBACK_LOOKBACK_HOURS)
+        if results:
+            return results[:max_count]
+
+    # 3. 最終フォールバック: 72時間以内でも0件の場合は期間指定なしで再検索
+    logger.info(
+        "%s: 過去%d時間以内でも該当記事が0件のため、期間指定なしで補完検索します。",
+        label,
+        FALLBACK_LOOKBACK_HOURS,
+    )
+    unbounded_raw = _fetch_queries_for_period(
+        queries=queries,
+        fallback_source=fallback_source,
+        when_clause=None,
+    )
+    within_72h = _apply(unbounded_raw, hours=FALLBACK_LOOKBACK_HOURS)
+    if within_72h:
+        return within_72h[:max_count]
+
+    return _apply(unbounded_raw, hours=None)[:max_count]
 
 
 def fetch_nikkei_top_news() -> List[NewsArticle]:
     """日本経済新聞の主要ニュース候補を取得する。"""
-    url = _build_google_news_rss_url(f"{NIKKEI_TOP_QUERY} when:2d")
-    articles = _fetch_rss(url, fallback_source="日本経済新聞")
-    if len(articles) < 5:
-        # when:2d で少なければ期間指定なしで再取得
-        fallback_url = _build_google_news_rss_url(NIKKEI_TOP_QUERY)
-        articles.extend(_fetch_rss(fallback_url, fallback_source="日本経済新聞"))
-    return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=20)
+    return _fetch_with_weekday_window(
+        queries=[NIKKEI_TOP_QUERY],
+        fallback_source="日本経済新聞",
+        max_count=20,
+        label="日経トップ",
+    )
 
 
 def fetch_convenience_news() -> List[NewsArticle]:
     """コンビニ・小売業界ニュース候補を取得する。"""
-    url = _build_google_news_rss_url(f"{CONVENIENCE_QUERY} when:2d")
-    articles = _fetch_rss(url, fallback_source="Googleニュース")
-    if len(articles) < 5:
-        # when:2d で少なければ期間指定なしで再取得
-        fallback_url = _build_google_news_rss_url(CONVENIENCE_QUERY)
-        articles.extend(_fetch_rss(fallback_url, fallback_source="Googleニュース"))
-    return _filter_recent_and_dedupe(articles, hours=48, min_count=3, max_count=25)
+    return _fetch_with_weekday_window(
+        queries=[CONVENIENCE_QUERY],
+        fallback_source="Googleニュース",
+        max_count=25,
+        label="コンビニ・小売",
+    )
 
 
 def _is_okayama_local_source(source: str) -> bool:
@@ -249,39 +325,24 @@ def _has_okayama_excluded_keyword(title: str) -> bool:
     return any(keyword in title for keyword in OKAYAMA_EXCLUDE_KEYWORDS)
 
 
-def fetch_ai_news() -> List[NewsArticle]:
-    """岡山県の地元密着ニュース候補を取得する（RSK/OHK/KSB/NHK岡山等優先、互換性のため関数名維持）。"""
-    articles: List[NewsArticle] = []
-
-    # 1. 岡山ローカル媒体（RSK・OHK・KSB・NHK岡山・山陽新聞等）を優先取得
-    local_media_url = _build_google_news_rss_url(f"{OKAYAMA_LOCAL_MEDIA_QUERY} when:2d")
-    local_media_articles = _fetch_rss(local_media_url, fallback_source="Googleニュース")
-    if len(local_media_articles) < 5:
-        fallback_media_url = _build_google_news_rss_url(OKAYAMA_LOCAL_MEDIA_QUERY)
-        local_media_articles.extend(_fetch_rss(fallback_media_url, fallback_source="Googleニュース"))
-    articles.extend(local_media_articles)
-
-    # 2. タイトルに岡山・倉敷等の地名を含む地域密着記事を取得
-    title_url = _build_google_news_rss_url(f"{OKAYAMA_TITLE_QUERY} when:2d")
-    title_articles = _fetch_rss(title_url, fallback_source="Googleニュース")
-    if len(title_articles) < 5:
-        fallback_title_url = _build_google_news_rss_url(OKAYAMA_TITLE_QUERY)
-        title_articles.extend(_fetch_rss(fallback_title_url, fallback_source="Googleニュース"))
-    articles.extend(title_articles)
-
-    # 事件・スポーツ等のノイズ記事を除外
-    filtered = [a for a in articles if not _has_okayama_excluded_keyword(a.title)]
-    deduped = _filter_recent_and_dedupe(filtered, hours=48, min_count=3, max_count=30)
-
-    # 地方紙・ローカル局の全国ニュース転載を弾くため、タイトルに岡山関連語を含む記事を最優先
+def _filter_okayama_articles(articles: List[NewsArticle]) -> List[NewsArticle]:
+    """事件・スポーツ等を除外し、タイトルに岡山関連語を含むローカル記事を優先する。"""
+    cleaned = [a for a in articles if not _has_okayama_excluded_keyword(a.title)]
     strict_local = [
-        a for a in deduped if _has_okayama_title_keyword(a.title) and _is_okayama_local_source(a.source)
+        a for a in cleaned if _has_okayama_title_keyword(a.title) and _is_okayama_local_source(a.source)
     ]
     title_local = [
-        a for a in deduped if _has_okayama_title_keyword(a.title) and not _is_okayama_local_source(a.source)
+        a for a in cleaned if _has_okayama_title_keyword(a.title) and not _is_okayama_local_source(a.source)
     ]
-    prioritized = strict_local + title_local
-    if prioritized:
-        return prioritized[:20]
+    return strict_local + title_local
 
-    return deduped[:20]
+
+def fetch_ai_news() -> List[NewsArticle]:
+    """岡山県の地元密着ニュース候補を取得する（RSK/OHK/KSB/NHK岡山等優先、互換性のため関数名維持）。"""
+    return _fetch_with_weekday_window(
+        queries=[OKAYAMA_LOCAL_MEDIA_QUERY, OKAYAMA_TITLE_QUERY],
+        fallback_source="Googleニュース",
+        max_count=20,
+        label="岡山ローカル",
+        post_filter=_filter_okayama_articles,
+    )
