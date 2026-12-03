@@ -78,7 +78,7 @@ def run_generate() -> None:
     logger.info("=== 1. 株価取得 ===")
     stocks = fetch_all_stocks()
     for s in stocks:
-        logger.info("株価: %s (%s) %s %s (%s)", s.name, s.symbol, s.price_formatted, s.change_formatted, s.change_pct_formatted)
+        logger.info("株価: %s (%s) [%s 終値] %s %s (%s)", s.name, s.symbol, s.as_of, s.price_formatted, s.change_formatted, s.change_pct_formatted)
 
     logger.info("=== 2. ニュースRSS取得 ===")
     nikkei_raw = fetch_nikkei_top_news()
